@@ -1,4 +1,4 @@
-const CACHE = 'cheese-app-v1';
+const CACHE = 'cheese-app-v2';
 const ASSETS = [
   './index.html',
   './manifest.json',

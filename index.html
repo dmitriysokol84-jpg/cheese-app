@@ -291,8 +291,13 @@
   <main>
     <!-- RECIPES LIST -->
     <section class="view active" id="view-recipes">
-      <div class="eyebrow">Библиотека</div>
-      <div class="section-title">С чего сварим сегодня?</div>
+      <div class="row1" style="display:flex;justify-content:space-between;align-items:flex-end;">
+        <div>
+          <div class="eyebrow">Библиотека</div>
+          <div class="section-title" style="margin-bottom:0;">С чего сварим сегодня?</div>
+        </div>
+        <button class="btn small secondary" style="margin-bottom:12px;" onclick="showView('add-recipe')">+ Свой рецепт</button>
+      </div>
       <div id="recipeList"></div>
     </section>
 
@@ -300,6 +305,63 @@
     <section class="view" id="view-recipe-detail">
       <button class="back-btn" onclick="showView('recipes')">← Все рецепты</button>
       <div id="recipeDetailBody"></div>
+    </section>
+
+    <!-- ADD RECIPE -->
+    <section class="view" id="view-add-recipe">
+      <button class="back-btn" onclick="showView('recipes')">← Все рецепты</button>
+      <div class="eyebrow">Новый рецепт</div>
+      <div class="section-title">Свой рецепт сыра</div>
+
+      <div class="card">
+        <label class="field-label">Название</label>
+        <input type="text" id="arName" placeholder="Например: Сулугуни бабушки Тани">
+        <div style="height:10px"></div>
+        <label class="field-label">Сложность</label>
+        <select id="arTag">
+          <option>Легко</option><option>Средне</option><option>Сложно</option>
+        </select>
+        <div style="height:10px"></div>
+        <label class="field-label">Время приготовления (текстом)</label>
+        <input type="text" id="arTime" placeholder="Например: ~2 часа">
+        <div style="height:10px"></div>
+        <label class="field-label">Выход</label>
+        <input type="text" id="arYield" placeholder="Например: ≈400 г">
+        <div style="height:10px"></div>
+        <label class="field-label">Короткое описание</label>
+        <textarea id="arDesc" placeholder="Пара предложений о сыре"></textarea>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">Ингредиенты</div>
+        <div id="arIngredientsList"></div>
+        <div class="custom-stage-row">
+          <input type="text" id="arIngName" placeholder="Ингредиент">
+          <input type="text" id="arIngAmount" placeholder="Кол-во" style="flex:1;">
+        </div>
+        <button class="btn secondary small" onclick="arAddIngredient()">+ добавить ингредиент</button>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">Шаги приготовления</div>
+        <div id="arStepsList"></div>
+        <div class="custom-stage-row">
+          <input type="text" id="arStepText" placeholder="Описание шага" style="flex:1;">
+        </div>
+        <button class="btn secondary small" onclick="arAddStep()">+ добавить шаг</button>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">Этапы для таймера (необязательно)</div>
+        <div id="arStagesList"></div>
+        <div class="custom-stage-row">
+          <input type="text" id="arStageLabel" placeholder="Название этапа">
+          <input type="number" id="arStageMinutes" placeholder="мин" min="1">
+        </div>
+        <button class="btn secondary small" onclick="arAddStage()">+ добавить этап</button>
+      </div>
+
+      <button class="btn" onclick="saveCustomRecipe()">Сохранить рецепт</button>
     </section>
 
     <!-- TIMER -->
@@ -328,6 +390,13 @@
 
       <div id="journalList" style="margin-top:18px;"></div>
     </section>
+
+    <!-- ACCOUNT / SYNC -->
+    <section class="view" id="view-account">
+      <div class="eyebrow">Аккаунт</div>
+      <div class="section-title">Вход и синхронизация</div>
+      <div id="accountBody"></div>
+    </section>
   </main>
 
   <nav class="tabbar">
@@ -343,11 +412,16 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H19v20H6.5A2.5 2.5 0 0 1 4 19.5v-15z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
       Дневник
     </button>
+    <button data-tab="account" onclick="showView('account')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.5-7 8-7s8 3 8 7"/></svg>
+      Аккаунт
+    </button>
   </nav>
 
   <div class="toast" id="toast"></div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* ---------------------------------------------------------
    DATA: recipes
@@ -579,24 +653,30 @@ function showView(name){
   }
   if(name==='timer') renderTimer();
   if(name==='journal') renderJournal();
+  if(name==='account') renderAccountView();
+  if(name==='add-recipe'){ clearAddRecipeForm(); }
   window.scrollTo(0,0);
 }
 
 /* ---------------------------------------------------------
    RECIPES LIST + DETAIL
 --------------------------------------------------------- */
+function allRecipes(){
+  return RECIPES.concat(getCustomRecipes());
+}
+
 function renderRecipeList(){
   const wrap = el('recipeList');
-  wrap.innerHTML = RECIPES.map(r=>`
+  wrap.innerHTML = allRecipes().map(r=>`
     <div class="card recipe-card" onclick="openRecipe('${r.id}')">
       <div class="row1">
         <h3>${r.name}</h3>
-        <span class="tag">${r.tag}</span>
+        <span class="tag" ${r.custom?'style="background:var(--moss);color:var(--cream);"':''}>${r.custom?'Моё':r.tag}</span>
       </div>
-      <p>${r.desc}</p>
+      <p>${r.desc||''}</p>
       <div class="meta-row">
-        <span>⏱ ${r.time}</span>
-        <span>⚖ ${r.yieldTxt}</span>
+        <span>⏱ ${r.time||'—'}</span>
+        <span>⚖ ${r.yieldTxt||'—'}</span>
       </div>
     </div>
   `).join('');
@@ -604,33 +684,34 @@ function renderRecipeList(){
 
 function openRecipe(id){
   currentRecipeId = id;
-  const r = RECIPES.find(x=>x.id===id);
+  const r = allRecipes().find(x=>x.id===id);
   el('recipeDetailBody').innerHTML = `
     <div class="detail-head">
-      <span class="tag">${r.tag}</span>
+      <span class="tag" ${r.custom?'style="background:var(--moss);color:var(--cream);"':''}>${r.custom?'Моё':r.tag}</span>
       <h2>${r.name}</h2>
-      <p class="muted" style="font-size:14px;line-height:1.5;margin-top:2px;">${r.desc}</p>
+      <p class="muted" style="font-size:14px;line-height:1.5;margin-top:2px;">${r.desc||''}</p>
       <div class="meta-row" style="margin-top:10px;margin-bottom:4px;">
-        <span>⏱ ${r.time}</span>
-        <span>⚖ ${r.yieldTxt}</span>
+        <span>⏱ ${r.time||'—'}</span>
+        <span>⚖ ${r.yieldTxt||'—'}</span>
       </div>
     </div>
 
     <div class="card">
       <div class="eyebrow">Ингредиенты</div>
       <ul class="ingredients-list">
-        ${r.ingredients.map(i=>`<li><span>${i[0]}</span><span>${i[1]}</span></li>`).join('')}
+        ${(r.ingredients||[]).map(i=>`<li><span>${i[0]}</span><span>${i[1]}</span></li>`).join('') || '<li class="muted">Не указаны</li>'}
       </ul>
     </div>
 
     <div class="card">
       <div class="eyebrow">Шаги</div>
       <ul class="steps-list">
-        ${r.steps.map((s,i)=>`<li><span class="step-num">${i+1}</span><span>${s}</span></li>`).join('')}
+        ${(r.steps||[]).map((s,i)=>`<li><span class="step-num">${i+1}</span><span>${s}</span></li>`).join('') || '<li class="muted">Не указаны</li>'}
       </ul>
     </div>
 
-    <button class="btn" onclick="startTimerForRecipe('${r.id}')">Начать варку с таймером</button>
+    ${(r.stages && r.stages.length) ? `<button class="btn" onclick="startTimerForRecipe('${r.id}')">Начать варку с таймером</button>` : ''}
+    ${r.custom ? `<button class="btn danger" onclick="deleteCustomRecipe('${r.id}')">Удалить рецепт</button>` : ''}
   `;
   showView('recipe-detail');
 }
@@ -654,7 +735,7 @@ function saveTimerState(){
 }
 
 function startTimerForRecipe(id){
-  const r = RECIPES.find(x=>x.id===id);
+  const r = allRecipes().find(x=>x.id===id);
   beginTimer(r.name, r.stages.map(s=>({label:s.label, minutes:s.minutes})));
 }
 
@@ -763,7 +844,7 @@ function renderTimer(){
       <div class="picker">
         <select id="timerRecipePick">
           <option value="">— выбрать рецепт —</option>
-          ${RECIPES.map(r=>`<option value="${r.id}">${r.name}</option>`).join('')}
+          ${allRecipes().filter(r=>r.stages && r.stages.length).map(r=>`<option value="${r.id}">${r.name}</option>`).join('')}
         </select>
         <button class="btn" onclick="startPickedRecipe()">Начать по рецепту</button>
       </div>
@@ -880,13 +961,15 @@ setInterval(()=>{
 }, 1000);
 
 /* ---------------------------------------------------------
-   JOURNAL
+   JOURNAL (local or cloud depending on login state)
 --------------------------------------------------------- */
-function loadJournal(){
+function loadLocalJournal(){
   try{ return JSON.parse(localStorage.getItem('cheeseJournal')||'[]'); }
   catch(e){ return []; }
 }
-function saveJournal(list){ localStorage.setItem('cheeseJournal', JSON.stringify(list)); }
+function saveLocalJournal(list){ localStorage.setItem('cheeseJournal', JSON.stringify(list)); }
+
+function getJournal(){ return isCloudMode() ? cloudJournal : loadLocalJournal(); }
 
 function renderJStarPicker(){
   const wrap = el('jStars');
@@ -903,41 +986,49 @@ function renderJStarPicker(){
 function populateRecipeSelect(){
   const sel = el('jRecipe');
   sel.innerHTML = '<option value="">— выбрать рецепт или свой —</option>' +
-    RECIPES.map(r=>`<option value="${r.id}">${r.name}</option>`).join('');
+    allRecipes().map(r=>`<option value="${r.id}">${r.name}</option>`).join('');
 }
 
-function addJournalEntry(){
+async function addJournalEntry(){
   const recipeSel = el('jRecipe');
   const recipeName = recipeSel.value
-    ? RECIPES.find(r=>r.id===recipeSel.value).name
+    ? allRecipes().find(r=>r.id===recipeSel.value).name
     : (el('jCustomName').value.trim() || 'Без названия');
   const notes = el('jNotes').value.trim();
-  const entry = {
-    id: Date.now(),
-    date: new Date().toISOString(),
-    name: recipeName,
-    stars: journalStars,
-    notes
-  };
-  const list = loadJournal();
-  list.unshift(entry);
-  saveJournal(list);
 
   el('jCustomName').value=''; el('jNotes').value=''; recipeSel.value='';
   journalStars = 0; renderJStarPicker();
 
+  if(isCloudMode()){
+    const { error } = await supabaseClient.from('journal').insert({
+      user_id: currentUser.id, name: recipeName, stars: journalStars, notes
+    });
+    if(error){ showToast('Не удалось сохранить в облако: '+error.message); return; }
+    await refreshCloudJournal();
+  } else {
+    const entry = { id: Date.now(), date: new Date().toISOString(), name: recipeName, stars: journalStars, notes };
+    const list = loadLocalJournal();
+    list.unshift(entry);
+    saveLocalJournal(list);
+  }
   renderJournal();
   showToast('Запись сохранена 🧀');
 }
-function deleteJournalEntry(id){
-  const list = loadJournal().filter(e=>e.id!==id);
-  saveJournal(list);
+
+async function deleteJournalEntry(id){
+  if(isCloudMode()){
+    await supabaseClient.from('journal').delete().eq('id', id);
+    await refreshCloudJournal();
+  } else {
+    saveLocalJournal(loadLocalJournal().filter(e=>e.id!==id));
+  }
   renderJournal();
 }
+
 function renderJournal(){
   populateRecipeSelect();
   renderJStarPicker();
-  const list = loadJournal();
+  const list = getJournal();
   const wrap = el('journalList');
   if(list.length===0){
     wrap.innerHTML = `
@@ -947,7 +1038,7 @@ function renderJournal(){
     return;
   }
   wrap.innerHTML = list.map(e=>{
-    const d = new Date(e.date);
+    const d = new Date(e.date || e.created_at);
     const dateStr = d.toLocaleDateString('ru-RU', {day:'numeric', month:'long', year:'numeric'});
     const stars = Array.from({length:5}, (_,i)=>`<span class="${i<e.stars?'on':'off'}">★</span>`).join('');
     return `
@@ -958,12 +1049,290 @@ function renderJournal(){
             <span class="date">${dateStr}</span>
             <div class="stars">${stars}</div>
           </div>
-          <button class="del" onclick="deleteJournalEntry(${e.id})">✕</button>
+          <button class="del" onclick="deleteJournalEntry('${e.id}')">✕</button>
         </div>
-        ${e.notes ? `<div class="notes">${e.notes.replace(/</g,'&lt;')}</div>` : ''}
+        ${e.notes ? `<div class="notes">${String(e.notes).replace(/</g,'&lt;')}</div>` : ''}
       </div>
     `;
   }).join('');
+}
+
+/* ---------------------------------------------------------
+   CUSTOM RECIPES (local or cloud)
+--------------------------------------------------------- */
+function loadLocalCustomRecipes(){
+  try{ return JSON.parse(localStorage.getItem('customRecipes')||'[]'); }
+  catch(e){ return []; }
+}
+function saveLocalCustomRecipes(list){ localStorage.setItem('customRecipes', JSON.stringify(list)); }
+
+function getCustomRecipes(){
+  return (isCloudMode() ? cloudCustomRecipes : loadLocalCustomRecipes()).map(r=>({...r, custom:true}));
+}
+
+let _arIngredients = [], _arSteps = [], _arStages = [];
+function arAddIngredient(){
+  const name = el('arIngName').value.trim();
+  const amount = el('arIngAmount').value.trim();
+  if(!name){ showToast('Укажите название ингредиента'); return; }
+  _arIngredients.push([name, amount||'—']);
+  el('arIngName').value=''; el('arIngAmount').value='';
+  renderArLists();
+}
+function arAddStep(){
+  const text = el('arStepText').value.trim();
+  if(!text){ showToast('Опишите шаг'); return; }
+  _arSteps.push(text);
+  el('arStepText').value='';
+  renderArLists();
+}
+function arAddStage(){
+  const label = el('arStageLabel').value.trim();
+  const minutes = parseInt(el('arStageMinutes').value,10);
+  if(!label || !minutes || minutes<=0){ showToast('Укажите название этапа и минуты'); return; }
+  _arStages.push({label, minutes});
+  el('arStageLabel').value=''; el('arStageMinutes').value='';
+  renderArLists();
+}
+function arRemove(arr, i){ arr.splice(i,1); renderArLists(); }
+function renderArLists(){
+  el('arIngredientsList').innerHTML = _arIngredients.map((ing,i)=>`
+    <div class="added-stage"><span>${ing[0]} — ${ing[1]}</span><button onclick="arRemove(_arIngredients,${i})">✕</button></div>
+  `).join('');
+  el('arStepsList').innerHTML = _arSteps.map((s,i)=>`
+    <div class="added-stage"><span>${i+1}. ${s}</span><button onclick="arRemove(_arSteps,${i})">✕</button></div>
+  `).join('');
+  el('arStagesList').innerHTML = _arStages.map((s,i)=>`
+    <div class="added-stage"><span>${s.label} — ${s.minutes} мин</span><button onclick="arRemove(_arStages,${i})">✕</button></div>
+  `).join('');
+}
+function clearAddRecipeForm(){
+  ['arName','arTime','arYield','arDesc'].forEach(id=>el(id).value='');
+  el('arTag').value='Легко';
+  _arIngredients = []; _arSteps = []; _arStages = [];
+  renderArLists();
+}
+
+async function saveCustomRecipe(){
+  const name = el('arName').value.trim();
+  if(!name){ showToast('Дайте рецепту название'); return; }
+  const recipe = {
+    name,
+    tag: el('arTag').value,
+    time: el('arTime').value.trim(),
+    yieldTxt: el('arYield').value.trim(),
+    desc: el('arDesc').value.trim(),
+    ingredients: _arIngredients.slice(),
+    steps: _arSteps.slice(),
+    stages: _arStages.slice()
+  };
+
+  if(isCloudMode()){
+    const { error } = await supabaseClient.from('recipes').insert({ user_id: currentUser.id, ...recipe });
+    if(error){ showToast('Не удалось сохранить в облако: '+error.message); return; }
+    await refreshCloudRecipes();
+  } else {
+    const list = loadLocalCustomRecipes();
+    list.unshift({ id:'local_'+Date.now(), ...recipe });
+    saveLocalCustomRecipes(list);
+  }
+  clearAddRecipeForm();
+  renderRecipeList();
+  showToast('Рецепт сохранён 🧀');
+  showView('recipes');
+}
+
+async function deleteCustomRecipe(id){
+  if(!confirm('Удалить этот рецепт?')) return;
+  if(isCloudMode()){
+    await supabaseClient.from('recipes').delete().eq('id', id);
+    await refreshCloudRecipes();
+  } else {
+    saveLocalCustomRecipes(loadLocalCustomRecipes().filter(r=>r.id!==id));
+  }
+  renderRecipeList();
+  showView('recipes');
+}
+
+/* ---------------------------------------------------------
+   ACCOUNT + CLOUD SYNC (Supabase)
+--------------------------------------------------------- */
+const SB_CONFIG_KEY = 'cheeseSupabaseConfig';
+let supabaseClient = null;
+let currentUser = null;
+let cloudCustomRecipes = [];
+let cloudJournal = [];
+
+function isCloudMode(){ return !!(supabaseClient && currentUser); }
+
+function getSbConfig(){
+  try{ return JSON.parse(localStorage.getItem(SB_CONFIG_KEY)||'null'); }
+  catch(e){ return null; }
+}
+function saveSbConfig(url, anonKey){
+  localStorage.setItem(SB_CONFIG_KEY, JSON.stringify({url, anonKey}));
+}
+function clearSbConfig(){
+  localStorage.removeItem(SB_CONFIG_KEY);
+  supabaseClient = null; currentUser = null;
+}
+
+async function initSupabaseFromStoredConfig(){
+  const cfg = getSbConfig();
+  if(!cfg || !cfg.url || !cfg.anonKey) return;
+  try{
+    supabaseClient = supabase.createClient(cfg.url, cfg.anonKey);
+    const { data } = await supabaseClient.auth.getSession();
+    if(data && data.session){
+      currentUser = data.session.user;
+      await refreshCloudRecipes();
+      await refreshCloudJournal();
+    }
+  }catch(e){ console.warn('Supabase init failed', e); }
+}
+
+function saveConnectionSettings(){
+  const url = el('sbUrl').value.trim();
+  const key = el('sbKey').value.trim();
+  if(!url || !key){ showToast('Заполните оба поля'); return; }
+  saveSbConfig(url, key);
+  supabaseClient = supabase.createClient(url, key);
+  showToast('Настройки сохранены');
+  renderAccountView();
+}
+function forgetConnectionSettings(){
+  clearSbConfig();
+  cloudCustomRecipes = []; cloudJournal = [];
+  renderAccountView(); renderRecipeList(); renderJournal();
+  showToast('Настройки подключения удалены');
+}
+
+async function signUpEmail(){
+  const email = el('authEmail').value.trim();
+  const password = el('authPassword').value;
+  if(!email || !password){ showToast('Введите email и пароль'); return; }
+  const { error } = await supabaseClient.auth.signUp({ email, password });
+  if(error){ showToast('Ошибка регистрации: '+error.message); return; }
+  showToast('Готово! Проверьте почту для подтверждения (если оно требуется), затем войдите');
+}
+async function signInEmail(){
+  const email = el('authEmail').value.trim();
+  const password = el('authPassword').value;
+  if(!email || !password){ showToast('Введите email и пароль'); return; }
+  const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+  if(error){ showToast('Ошибка входа: '+error.message); return; }
+  currentUser = data.user;
+  await refreshCloudRecipes();
+  await refreshCloudJournal();
+  renderAccountView(); renderRecipeList(); renderJournal();
+  showToast('Вы вошли в аккаунт');
+}
+async function signOutUser(){
+  if(supabaseClient) await supabaseClient.auth.signOut();
+  currentUser = null; cloudCustomRecipes = []; cloudJournal = [];
+  renderAccountView(); renderRecipeList(); renderJournal();
+  showToast('Вы вышли из аккаунта');
+}
+
+async function refreshCloudRecipes(){
+  if(!isCloudMode()) return;
+  const { data, error } = await supabaseClient.from('recipes').select('*').order('created_at', {ascending:false});
+  if(!error) cloudCustomRecipes = data || [];
+}
+async function refreshCloudJournal(){
+  if(!isCloudMode()) return;
+  const { data, error } = await supabaseClient.from('journal').select('*').order('created_at', {ascending:false});
+  if(!error) cloudJournal = data || [];
+}
+
+async function migrateLocalToCloud(){
+  if(!isCloudMode()) return;
+  const localRecipes = loadLocalCustomRecipes();
+  const localJournalList = loadLocalJournal();
+  let count = 0;
+  for(const r of localRecipes){
+    const { id, custom, ...rest } = r;
+    const { error } = await supabaseClient.from('recipes').insert({ user_id: currentUser.id, ...rest });
+    if(!error) count++;
+  }
+  for(const e of localJournalList){
+    const { id, date, ...rest } = e;
+    const { error } = await supabaseClient.from('journal').insert({ user_id: currentUser.id, ...rest });
+    if(!error) count++;
+  }
+  saveLocalCustomRecipes([]); saveLocalJournal([]);
+  await refreshCloudRecipes(); await refreshCloudJournal();
+  renderRecipeList(); renderJournal(); renderAccountView();
+  showToast(`Перенесено записей: ${count}`);
+}
+
+function renderAccountView(){
+  const body = el('accountBody');
+  const cfg = getSbConfig();
+
+  if(!cfg){
+    body.innerHTML = `
+      <div class="card">
+        <p class="muted" style="font-size:13.5px;line-height:1.55;margin-top:0;">
+          Без настройки облака рецепты и дневник хранятся прямо на этом телефоне.
+          Чтобы войти под аккаунтом и синхронизировать данные между устройствами,
+          подключите бесплатную базу Supabase — это займёт около 5 минут.
+        </p>
+        <label class="field-label">Project URL</label>
+        <input type="text" id="sbUrl" placeholder="https://xxxxx.supabase.co">
+        <div style="height:10px"></div>
+        <label class="field-label">Anon public key</label>
+        <input type="text" id="sbKey" placeholder="eyJhbGciOi...">
+        <button class="btn" onclick="saveConnectionSettings()">Подключить</button>
+      </div>
+      <div class="card">
+        <div class="eyebrow">Как получить эти данные</div>
+        <p class="muted" style="font-size:13px;line-height:1.6;margin:0;">
+          1. Зарегистрируйтесь на supabase.com (бесплатно)<br>
+          2. Создайте новый проект (New project)<br>
+          3. В разделе Settings → API скопируйте "Project URL" и "anon public" ключ<br>
+          4. В разделе SQL Editor выполните скрипт создания таблиц — я дам его в чате
+        </p>
+      </div>
+    `;
+    return;
+  }
+
+  if(!currentUser){
+    body.innerHTML = `
+      <div class="card">
+        <div class="eyebrow">Облако подключено</div>
+        <p class="muted" style="font-size:13px;margin-top:2px;">Войдите или зарегистрируйтесь, чтобы синхронизировать рецепты и дневник.</p>
+        <label class="field-label">Email</label>
+        <input type="text" id="authEmail" placeholder="you@example.com">
+        <div style="height:10px"></div>
+        <label class="field-label">Пароль</label>
+        <input type="text" id="authPassword" placeholder="минимум 6 символов">
+        <div style="display:flex;gap:10px;margin-top:14px;">
+          <button class="btn" style="margin-top:0;" onclick="signInEmail()">Войти</button>
+          <button class="btn secondary" style="margin-top:0;" onclick="signUpEmail()">Регистрация</button>
+        </div>
+      </div>
+      <button class="btn ghost" onclick="forgetConnectionSettings()">Забыть настройки подключения</button>
+    `;
+    return;
+  }
+
+  const hasLocalData = loadLocalCustomRecipes().length>0 || loadLocalJournal().length>0;
+  body.innerHTML = `
+    <div class="card">
+      <div class="eyebrow">Вы вошли как</div>
+      <p style="margin:2px 0 14px;font-weight:600;">${currentUser.email}</p>
+      <button class="btn secondary" onclick="signOutUser()">Выйти из аккаунта</button>
+    </div>
+    ${hasLocalData ? `
+    <div class="card">
+      <div class="eyebrow">Локальные данные найдены</div>
+      <p class="muted" style="font-size:13px;">На этом телефоне есть рецепты или записи дневника, сохранённые до входа. Перенести их в аккаунт?</p>
+      <button class="btn" onclick="migrateLocalToCloud()">Перенести в аккаунт</button>
+    </div>` : ''}
+    <button class="btn ghost" onclick="forgetConnectionSettings()">Забыть настройки подключения</button>
+  `;
 }
 
 /* ---------------------------------------------------------
@@ -973,6 +1342,10 @@ renderRecipeList();
 renderTimer();
 populateRecipeSelect();
 renderJStarPicker();
+renderAccountView();
+initSupabaseFromStoredConfig().then(()=>{
+  renderRecipeList(); renderJournal(); renderAccountView();
+});
 
 if('serviceWorker' in navigator){
   window.addEventListener('load', ()=>{
