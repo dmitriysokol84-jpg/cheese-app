@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Своя сыроварня</title>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#241a12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Сыроварня">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --cave:   #241a12;
+    --cave-2: #322416;
+    --cream:  #f7f0dc;
+    --cream-dim: #ece2c6;
+    --amber:  #c07830;
+    --amber-dim: #a2652a;
+    --whey:   #d9c46a;
+    --moss:   #5c7a5f;
+    --ink:    #2b2118;
+    --ink-soft: #5a4c3c;
+    --danger: #b0503a;
+    --radius: 22px;
+  }
+
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: var(--cave);
+    color: var(--cream);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    overscroll-behavior-y: none;
+  }
+
+  .app{
+    max-width:480px;
+    margin:0 auto;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    background:
+      radial-gradient(circle at 85% -10%, rgba(192,120,48,0.18), transparent 45%),
+      var(--cave);
+  }
+
+  header.top{
+    padding: max(18px, env(safe-area-inset-top)) 20px 14px;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    border-bottom:1px solid rgba(247,240,220,0.08);
+  }
+  header.top .mark{ width:34px; height:34px; flex:none; }
+  header.top h1{
+    font-family:'Fraunces',serif;
+    font-weight:700;
+    font-size:22px;
+    letter-spacing:0.2px;
+    margin:0;
+    line-height:1.1;
+  }
+  header.top .sub{
+    font-size:11.5px;
+    color:var(--whey);
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+    margin-top:2px;
+  }
+
+  main{ flex:1; padding: 18px 18px 100px; }
+
+  .view{ display:none; animation: fade .25s ease; }
+  .view.active{ display:block; }
+  @keyframes fade{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;} }
+
+  .section-title{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:19px;
+    margin: 4px 0 12px;
+    color:var(--cream);
+  }
+  .muted{ color:var(--ink-soft); }
+  .eyebrow{
+    font-size:11px; letter-spacing:1.2px; text-transform:uppercase;
+    color:var(--whey); font-weight:600; margin-bottom:6px;
+  }
+
+  /* Recipe cards */
+  .card{
+    background: var(--cave-2);
+    border:1px solid rgba(247,240,220,0.08);
+    border-radius: var(--radius);
+    padding:16px;
+    margin-bottom:12px;
+  }
+  .recipe-card{ cursor:pointer; transition: transform .15s ease, border-color .15s ease; }
+  .recipe-card:active{ transform: scale(0.98); }
+  .recipe-card .row1{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+  .recipe-card h3{
+    font-family:'Fraunces',serif; font-size:17.5px; margin:0 0 4px; color:var(--cream); font-weight:600;
+  }
+  .recipe-card p{ margin:0; font-size:13.5px; color:var(--ink-soft); line-height:1.45; }
+  .tag{
+    font-size:11px; font-weight:600; color:var(--cave);
+    background:var(--whey); padding:4px 9px; border-radius:100px; white-space:nowrap;
+  }
+  .meta-row{ display:flex; gap:14px; margin-top:10px; font-size:12px; color:var(--whey); }
+  .meta-row span{ display:flex; align-items:center; gap:5px; }
+
+  /* Recipe detail */
+  .back-btn{
+    display:inline-flex; align-items:center; gap:6px;
+    background:none; border:none; color:var(--whey);
+    font-size:14px; font-weight:600; padding:6px 0; margin-bottom:10px; cursor:pointer;
+    font-family:'Inter',sans-serif;
+  }
+  .detail-head h2{
+    font-family:'Fraunces',serif; font-size:24px; margin:2px 0 6px; color:var(--cream);
+  }
+  .ingredients-list, .steps-list{ margin:0; padding:0; list-style:none; }
+  .ingredients-list li{
+    display:flex; justify-content:space-between; padding:9px 0;
+    border-bottom:1px solid rgba(247,240,220,0.08); font-size:14px;
+  }
+  .ingredients-list li span:last-child{ color:var(--whey); font-weight:600; }
+  .steps-list li{
+    display:flex; gap:12px; padding:12px 0; border-bottom:1px solid rgba(247,240,220,0.08);
+    font-size:14px; line-height:1.5; color:var(--cream-dim);
+  }
+  .steps-list li:last-child{ border-bottom:none; }
+  .step-num{
+    flex:none; width:26px; height:26px; border-radius:50%;
+    background:var(--amber); color:var(--cave); font-weight:700; font-size:12.5px;
+    display:flex; align-items:center; justify-content:center; font-family:'JetBrains Mono',monospace;
+  }
+
+  .btn{
+    display:block; width:100%; text-align:center;
+    background:var(--amber); color:var(--cave); border:none;
+    font-family:'Inter',sans-serif; font-weight:700; font-size:15px;
+    padding:14px 18px; border-radius:100px; cursor:pointer; margin-top:16px;
+    transition: filter .15s ease, transform .1s ease;
+  }
+  .btn:active{ transform: scale(0.98); }
+  .btn.secondary{ background:transparent; color:var(--cream); border:1.5px solid rgba(247,240,220,0.25); }
+  .btn.ghost{ background:transparent; color:var(--whey); border:none; font-weight:600; }
+  .btn.danger{ background:var(--danger); color:var(--cream); }
+  .btn.small{ padding:10px 14px; font-size:13px; width:auto; display:inline-block; margin-top:0; }
+
+  /* Timer */
+  .wheel-wrap{ display:flex; flex-direction:column; align-items:center; margin: 8px 0 6px; }
+  .wheel{
+    position:relative; width:250px; height:250px; border-radius:50%;
+    box-shadow: 0 0 0 1px rgba(247,240,220,0.08), inset 0 0 30px rgba(0,0,0,0.35);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .wheel .core{
+    position:relative; width:180px; height:180px; border-radius:50%;
+    background: var(--cave); display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center;
+  }
+  .wheel .core .stage-label{
+    font-size:11px; text-transform:uppercase; letter-spacing:0.8px; color:var(--whey);
+    font-weight:600; padding:0 18px; margin-bottom:4px;
+  }
+  .wheel .core .time-left{
+    font-family:'JetBrains Mono',monospace; font-size:30px; font-weight:700; color:var(--cream);
+  }
+  .wheel .core .stage-index{
+    font-size:11.5px; color:var(--ink-soft); margin-top:4px;
+  }
+  .timer-controls{ display:flex; gap:10px; margin-top:20px; width:100%; }
+  .timer-controls .btn{ margin-top:0; flex:1; }
+
+  .stage-list{ margin-top:22px; }
+  .stage-row{
+    display:flex; align-items:center; gap:10px; padding:10px 0;
+    border-bottom:1px solid rgba(247,240,220,0.08); font-size:13.5px;
+  }
+  .stage-row .dot{ width:9px; height:9px; border-radius:50%; flex:none; background:rgba(247,240,220,0.2); }
+  .stage-row.done .dot{ background:var(--moss); }
+  .stage-row.current .dot{ background:var(--amber); box-shadow:0 0 0 3px rgba(192,120,48,0.25); }
+  .stage-row .dur{ margin-left:auto; color:var(--ink-soft); font-family:'JetBrains Mono',monospace; font-size:12px; }
+  .stage-row.done, .stage-row.done .dur{ color: var(--ink-soft); text-decoration: line-through; text-decoration-color: rgba(90,76,60,0.4); }
+  .stage-row.current{ color:var(--cream); font-weight:600; }
+
+  .picker{
+    display:flex; flex-direction:column; gap:10px; margin-bottom:16px;
+  }
+  select, input[type=text], input[type=number], textarea{
+    width:100%; background:var(--cave-2); border:1px solid rgba(247,240,220,0.15);
+    color:var(--cream); border-radius:12px; padding:12px 14px; font-size:14px;
+    font-family:'Inter',sans-serif;
+  }
+  textarea{ resize:vertical; min-height:70px; }
+  label.field-label{ font-size:12px; color:var(--whey); font-weight:600; margin-bottom:2px; display:block; }
+
+  .custom-stage-row{ display:flex; gap:8px; margin-bottom:8px; }
+  .custom-stage-row input[type=text]{ flex:2; }
+  .custom-stage-row input[type=number]{ flex:1; }
+  .added-stage{
+    display:flex; justify-content:space-between; align-items:center;
+    background:var(--cave-2); padding:9px 12px; border-radius:10px; margin-bottom:6px; font-size:13px;
+  }
+  .added-stage button{ background:none; border:none; color:var(--danger); font-size:16px; cursor:pointer; }
+
+  .empty-state{ text-align:center; padding:40px 20px; color:var(--ink-soft); }
+  .empty-state .mark{ width:52px; height:52px; margin:0 auto 14px; opacity:.6; }
+  .empty-state p{ font-size:13.5px; line-height:1.5; }
+
+  /* Journal */
+  .journal-entry{ position:relative; }
+  .journal-entry .row1{ display:flex; justify-content:space-between; align-items:flex-start; }
+  .journal-entry h3{ font-family:'Fraunces',serif; font-size:16px; margin:0 0 3px; color:var(--cream); }
+  .journal-entry .date{ font-size:11.5px; color:var(--whey); font-weight:600; }
+  .journal-entry .notes{ font-size:13.5px; color:var(--ink-soft); margin-top:8px; line-height:1.45; }
+  .journal-entry .del{ background:none; border:none; color:var(--ink-soft); font-size:18px; cursor:pointer; padding:2px 6px; }
+  .stars{ display:flex; gap:3px; margin-top:2px; }
+  .stars span{ font-size:14px; }
+  .stars span.on{ color:var(--amber); }
+  .stars span.off{ color: rgba(247,240,220,0.15); }
+
+  .star-picker{ display:flex; gap:6px; margin: 4px 0 14px; }
+  .star-picker button{
+    background:none; border:none; font-size:26px; cursor:pointer; padding:0;
+    color: rgba(247,240,220,0.2); line-height:1;
+  }
+  .star-picker button.on{ color:var(--amber); }
+
+  /* Bottom nav */
+  nav.tabbar{
+    position:fixed; left:0; right:0; bottom:0;
+    max-width:480px; margin:0 auto;
+    background: rgba(36,26,18,0.92);
+    backdrop-filter: blur(14px);
+    border-top:1px solid rgba(247,240,220,0.1);
+    display:flex;
+    padding: 8px 10px max(8px, env(safe-area-inset-bottom));
+  }
+  nav.tabbar button{
+    flex:1; background:none; border:none; color:var(--ink-soft);
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+    font-family:'Inter',sans-serif; font-size:11px; font-weight:600; cursor:pointer;
+    padding:6px 0;
+  }
+  nav.tabbar button.active{ color:var(--cream); }
+  nav.tabbar button svg{ width:22px; height:22px; }
+  nav.tabbar button.active svg path, nav.tabbar button.active svg circle{ stroke:var(--amber); }
+
+  .toast{
+    position:fixed; left:50%; bottom:90px; transform:translateX(-50%) translateY(20px);
+    background:var(--cream); color:var(--ink); padding:12px 18px; border-radius:100px;
+    font-size:13.5px; font-weight:600; box-shadow:0 8px 24px rgba(0,0,0,0.35);
+    opacity:0; transition: all .3s ease; pointer-events:none; z-index:50; max-width:85%; text-align:center;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  ::selection{ background: var(--amber); color:var(--cave); }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="top">
+    <svg class="mark" viewBox="0 0 100 100" fill="none">
+      <rect width="100" height="100" rx="22" fill="#241a12"/>
+      <path d="M35 68 L70 20 A38 38 0 0 1 78 68 Z" fill="#f7f0dc"/>
+      <path d="M70 20 A38 38 0 0 1 78 68" stroke="#c07830" stroke-width="7" fill="none"/>
+      <circle cx="62" cy="42" r="4" fill="#d9c46a"/>
+      <circle cx="70" cy="55" r="3" fill="#c07830"/>
+      <circle cx="58" cy="55" r="2.5" fill="#d9c46a"/>
+    </svg>
+    <div>
+      <h1>Своя сыроварня</h1>
+      <div class="sub" id="headerSub">рецепты · таймер · дневник</div>
+    </div>
+  </header>
+
+  <main>
+    <!-- RECIPES LIST -->
+    <section class="view active" id="view-recipes">
+      <div class="eyebrow">Библиотека</div>
+      <div class="section-title">С чего сварим сегодня?</div>
+      <div id="recipeList"></div>
+    </section>
+
+    <!-- RECIPE DETAIL -->
+    <section class="view" id="view-recipe-detail">
+      <button class="back-btn" onclick="showView('recipes')">← Все рецепты</button>
+      <div id="recipeDetailBody"></div>
+    </section>
+
+    <!-- TIMER -->
+    <section class="view" id="view-timer">
+      <div id="timerBody"></div>
+    </section>
+
+    <!-- JOURNAL -->
+    <section class="view" id="view-journal">
+      <div class="eyebrow">Мои варки</div>
+      <div class="section-title">Дневник сыровара</div>
+      <div class="card">
+        <label class="field-label">Что варили</label>
+        <select id="jRecipe">
+          <option value="">— выбрать рецепт или свой —</option>
+        </select>
+        <div style="height:10px"></div>
+        <input type="text" id="jCustomName" placeholder="Своё название (если не из списка)">
+        <div style="height:10px"></div>
+        <label class="field-label">Оценка результата</label>
+        <div class="star-picker" id="jStars"></div>
+        <label class="field-label">Заметки — что получилось, что изменить</label>
+        <textarea id="jNotes" placeholder="Например: передержал на сычужном ферменте, сгусток был плотнее обычного..."></textarea>
+        <button class="btn" onclick="addJournalEntry()">Сохранить запись</button>
+      </div>
+
+      <div id="journalList" style="margin-top:18px;"></div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button data-tab="recipes" class="active" onclick="showView('recipes')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      Рецепты
+    </button>
+    <button data-tab="timer" onclick="showView('timer')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/><path d="M9 2h6"/></svg>
+      Таймер
+    </button>
+    <button data-tab="journal" onclick="showView('journal')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H19v20H6.5A2.5 2.5 0 0 1 4 19.5v-15z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+      Дневник
+    </button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* ---------------------------------------------------------
+   DATA: recipes
+--------------------------------------------------------- */
+const RECIPES = [
+  {
+    id:'adyg',
+    name:'Адыгейский сыр',
+    tag:'Легко',
+    time:'~1.5 часа',
+    yieldTxt:'≈500 г',
+    desc:'Мягкий рассольный сыр без сычужного фермента — на кислой сыворотке или кефире. Идеален для первой варки.',
+    ingredients:[
+      ['Молоко (не ультрапастеризованное)','3 л'],
+      ['Кефир или простокваша','0.5 л'],
+      ['Соль','1–1.5 ч.л.']
+    ],
+    steps:[
+      'Молоко нагреть в кастрюле с толстым дном почти до кипения, 90–95°C, постоянно помешивая, чтобы не пригорело.',
+      'Влить кефир, убавить огонь и не мешать — молоко свернётся на хлопья и зеленоватую сыворотку за 3–5 минут.',
+      'Дать постоять 5 минут, затем откинуть на марлю, сложенную в 2–3 слоя, в дуршлаге.',
+      'Дать стечь 15–20 минут, посолить массу, сформировать шар, завязав марлю узлом.',
+      'Подвесить или положить под гнёт на 20–30 минут, затем убрать в холодильник.'
+    ],
+    stages:[
+      {label:'Нагрев молока до 90–95°C', minutes:15},
+      {label:'Створаживание кефиром', minutes:5},
+      {label:'Отдых сгустка', minutes:5},
+      {label:'Отжим и формовка', minutes:20},
+      {label:'Охлаждение под гнётом', minutes:30}
+    ]
+  },
+  {
+    id:'mozz',
+    name:'Быстрая моцарелла',
+    tag:'Средне',
+    time:'~45 минут',
+    yieldTxt:'≈400 г',
+    desc:'Классическая вытяжная моцарелла на лимонной кислоте и сычужном ферменте — с растягиванием сырной массы.',
+    ingredients:[
+      ['Молоко','4 л'],
+      ['Лимонная кислота','1.5 ч.л. (растворить в 1/4 ст. воды)'],
+      ['Жидкий сычужный фермент','1/4 ч.л. (растворить в 1/4 ст. воды)'],
+      ['Соль','по вкусу']
+    ],
+    steps:[
+      'Молоко нагреть до 32°C, влить раствор лимонной кислоты, перемешать 30 секунд.',
+      'Влить раствор фермента, перемешать 30 секунд и оставить в покое до образования плотного сгустка.',
+      'Нарезать сгусток на кубики 2×2 см ножом, оставить отдохнуть, не перемешивая.',
+      'Слить часть сыворотки, нагреть оставшуюся до 70°C — это будет вода для растягивания.',
+      'Куски сырной массы опускать в горячую сыворотку на 20–30 секунд, затем растягивать и складывать, пока масса не станет блестящей и эластичной. Сформировать шарики, посолить.'
+    ],
+    stages:[
+      {label:'Нагрев молока + лимонная кислота', minutes:10},
+      {label:'Внесение фермента, ожидание сгустка', minutes:6},
+      {label:'Нарезка и отдых сгустка', minutes:10},
+      {label:'Нагрев сыворотки для вытяжки', minutes:5},
+      {label:'Растягивание и формовка шариков', minutes:12}
+    ]
+  },
+  {
+    id:'tvorog',
+    name:'Домашний творог',
+    tag:'Легко',
+    time:'Ночь + 1 час',
+    yieldTxt:'≈450 г',
+    desc:'Творог из скисшего молока — без ферментов и заквасок, только терпение и водяная баня.',
+    ingredients:[
+      ['Молоко','2 л'],
+      ['Немного кефира для закваски (опционально)','2–3 ст.л.']
+    ],
+    steps:[
+      'Молоко (можно с добавлением кефира) оставить при комнатной температуре скисать на 8–12 часов, до состояния плотной простокваши.',
+      'Простоквашу поставить на водяную баню и медленно нагревать, не доводя до кипения, пока не отделится сыворотка и не появятся творожные хлопья.',
+      'Снять с бани, дать постоять 10 минут, откинуть на марлю в дуршлаге.',
+      'Дать стечь 40–60 минут — чем дольше, тем суше творог.'
+    ],
+    stages:[
+      {label:'Сквашивание молока', minutes:600},
+      {label:'Нагрев на водяной бане', minutes:20},
+      {label:'Отдых после нагрева', minutes:10},
+      {label:'Стекание через марлю', minutes:60}
+    ]
+  },
+  {
+    id:'cream',
+    name:'Сливочный сыр (крем-сыр)',
+    tag:'Легко',
+    time:'~20 мин + ночь',
+    yieldTxt:'≈300 г',
+    desc:'Нежный сыр типа "филадельфия" на закваске и капле фермента — хорош на бутерброд и в выпечку.',
+    ingredients:[
+      ['Молоко','1 л'],
+      ['Сливки 20–33%','0.5 л'],
+      ['Мезофильная закваска или кефир','2 ст.л.'],
+      ['Жидкий сычужный фермент','1 капля (в 1 ст.л. воды)'],
+      ['Соль','1/2 ч.л.']
+    ],
+    steps:[
+      'Молоко со сливками нагреть до 22–25°C, внести закваску, перемешать.',
+      'Добавить раствор фермента, перемешать 20 секунд, накрыть и оставить в тёплом месте на 10–12 часов до образования сгустка.',
+      'Аккуратно переложить сгусток в марлю и подвесить над миской в холодильнике на 10–12 часов, чтобы стекла сыворотка.',
+      'Посолить получившуюся массу, взбить до гладкости.'
+    ],
+    stages:[
+      {label:'Нагрев и внесение закваски', minutes:10},
+      {label:'Сквашивание в тепле', minutes:660},
+      {label:'Стекание сыворотки в холодильнике', minutes:660}
+    ]
+  },
+  {
+    id:'halloumi',
+    name:'Халуми',
+    tag:'Средне',
+    time:'~1.5 часа',
+    yieldTxt:'≈350 г',
+    desc:'Плотный сыр с "скрипом", который варится в собственной сыворотке — отлично жарится на сухой сковороде.',
+    ingredients:[
+      ['Молоко (лучше козье/овечье или смесь)','4 л'],
+      ['Жидкий сычужный фермент','1/2 ч.л. (в 1/4 ст. воды)'],
+      ['Соль крупная','для рассола и обсыпки']
+    ],
+    steps:[
+      'Молоко нагреть до 32°C, внести раствор фермента, перемешать 1 минуту.',
+      'Оставить в покое до плотного сгустка — проверить чистым разломом.',
+      'Нарезать сгусток кубиками 2 см, оставить отдохнуть 5 минут, затем медленно нагреть массу в сыворотке до 38°C, помешивая.',
+      'Слить сыворотку через марлю, переложить массу в форму под гнёт на 20–30 минут, перевернув один раз.',
+      'Нарезать спрессованный сыр на куски и отварить их в горячей (85–90°C) сыворотке 25–30 минут, пока не начнут всплывать.',
+      'Вынуть, обсыпать солью с обеих сторон, остудить.'
+    ],
+    stages:[
+      {label:'Нагрев молока и внесение фермента', minutes:5},
+      {label:'Ожидание плотного сгустка', minutes:45},
+      {label:'Нарезка и мягкий нагрев массы', minutes:20},
+      {label:'Прессование под гнётом', minutes:25},
+      {label:'Варка в горячей сыворотке', minutes:28}
+    ]
+  },
+  {
+    id:'paneer',
+    name:'Панир',
+    tag:'Легко',
+    time:'~40 минут',
+    yieldTxt:'≈300 г',
+    desc:'Индийский несозревающий сыр на лимонном соке — держит форму и не тает при жарке.',
+    ingredients:[
+      ['Молоко','2 л'],
+      ['Лимонный сок или уксус','3–4 ст.л.'],
+      ['Соль','по вкусу (опционально)']
+    ],
+    steps:[
+      'Молоко довести до кипения, постоянно помешивая.',
+      'Снять с огня, влить лимонный сок по ложке, аккуратно помешивая, пока не отделится прозрачная сыворотка и хлопья.',
+      'Откинуть на марлю в дуршлаге, промыть холодной водой, чтобы убрать привкус кислоты.',
+      'Завязать марлю, поставить под пресс (например, книгу или кастрюлю с водой) на 25–30 минут, чтобы получить плотный брикет.'
+    ],
+    stages:[
+      {label:'Нагрев молока до кипения', minutes:10},
+      {label:'Створаживание лимонным соком', minutes:5},
+      {label:'Промывка и стекание', minutes:10},
+      {label:'Прессование', minutes:28}
+    ]
+  }
+];
+
+/* ---------------------------------------------------------
+   STATE
+--------------------------------------------------------- */
+let currentView = 'recipes';
+let currentRecipeId = null;
+let timerState = loadTimerState();
+let journalStars = 0;
+let timerTick = null;
+
+/* ---------------------------------------------------------
+   UTIL
+--------------------------------------------------------- */
+function el(id){ return document.getElementById(id); }
+function fmtTime(totalSeconds){
+  totalSeconds = Math.max(0, Math.round(totalSeconds));
+  const h = Math.floor(totalSeconds/3600);
+  const m = Math.floor((totalSeconds%3600)/60);
+  const s = totalSeconds%60;
+  if(h>0) return `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  return `${m}:${String(s).padStart(2,'0')}`;
+}
+function showToast(msg){
+  const t = el('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+function beep(){
+  try{
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    for(let i=0;i<2;i++){
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type='sine'; o.frequency.value = 740;
+      g.gain.value = 0.0001;
+      o.connect(g); g.connect(ctx.destination);
+      const t0 = ctx.currentTime + i*0.35;
+      g.gain.exponentialRampToValueAtTime(0.18, t0+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0+0.3);
+      o.start(t0); o.stop(t0+0.32);
+    }
+  }catch(e){}
+}
+function notify(title, body){
+  if('Notification' in window && Notification.permission === 'granted'){
+    try{ new Notification(title, {body, icon:'icon-192.png'}); }catch(e){}
+  }
+}
+
+/* ---------------------------------------------------------
+   NAV
+--------------------------------------------------------- */
+function showView(name){
+  currentView = name;
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('nav.tabbar button').forEach(b=>b.classList.remove('active'));
+  if(name === 'recipe-detail'){
+    el('view-recipe-detail').classList.add('active');
+  } else {
+    el('view-'+name).classList.add('active');
+    const tabBtn = document.querySelector(`nav.tabbar button[data-tab="${name}"]`);
+    if(tabBtn) tabBtn.classList.add('active');
+  }
+  if(name==='timer') renderTimer();
+  if(name==='journal') renderJournal();
+  window.scrollTo(0,0);
+}
+
+/* ---------------------------------------------------------
+   RECIPES LIST + DETAIL
+--------------------------------------------------------- */
+function renderRecipeList(){
+  const wrap = el('recipeList');
+  wrap.innerHTML = RECIPES.map(r=>`
+    <div class="card recipe-card" onclick="openRecipe('${r.id}')">
+      <div class="row1">
+        <h3>${r.name}</h3>
+        <span class="tag">${r.tag}</span>
+      </div>
+      <p>${r.desc}</p>
+      <div class="meta-row">
+        <span>⏱ ${r.time}</span>
+        <span>⚖ ${r.yieldTxt}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openRecipe(id){
+  currentRecipeId = id;
+  const r = RECIPES.find(x=>x.id===id);
+  el('recipeDetailBody').innerHTML = `
+    <div class="detail-head">
+      <span class="tag">${r.tag}</span>
+      <h2>${r.name}</h2>
+      <p class="muted" style="font-size:14px;line-height:1.5;margin-top:2px;">${r.desc}</p>
+      <div class="meta-row" style="margin-top:10px;margin-bottom:4px;">
+        <span>⏱ ${r.time}</span>
+        <span>⚖ ${r.yieldTxt}</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="eyebrow">Ингредиенты</div>
+      <ul class="ingredients-list">
+        ${r.ingredients.map(i=>`<li><span>${i[0]}</span><span>${i[1]}</span></li>`).join('')}
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="eyebrow">Шаги</div>
+      <ul class="steps-list">
+        ${r.steps.map((s,i)=>`<li><span class="step-num">${i+1}</span><span>${s}</span></li>`).join('')}
+      </ul>
+    </div>
+
+    <button class="btn" onclick="startTimerForRecipe('${r.id}')">Начать варку с таймером</button>
+  `;
+  showView('recipe-detail');
+}
+
+/* ---------------------------------------------------------
+   TIMER ENGINE
+   timerState = {
+     recipeName, stages:[{label,minutes}], currentIndex,
+     stageEndAt (ms epoch), paused (bool), remainingMsWhenPaused, finished(bool)
+   }
+--------------------------------------------------------- */
+function loadTimerState(){
+  try{
+    const raw = localStorage.getItem('cheeseTimerState');
+    return raw ? JSON.parse(raw) : null;
+  }catch(e){ return null; }
+}
+function saveTimerState(){
+  if(timerState) localStorage.setItem('cheeseTimerState', JSON.stringify(timerState));
+  else localStorage.removeItem('cheeseTimerState');
+}
+
+function startTimerForRecipe(id){
+  const r = RECIPES.find(x=>x.id===id);
+  beginTimer(r.name, r.stages.map(s=>({label:s.label, minutes:s.minutes})));
+}
+
+function beginTimer(recipeName, stages){
+  if('Notification' in window && Notification.permission === 'default'){
+    Notification.requestPermission().catch(()=>{});
+  }
+  timerState = {
+    recipeName,
+    stages,
+    currentIndex: 0,
+    stageEndAt: Date.now() + stages[0].minutes*60000,
+    paused:false,
+    remainingMsWhenPaused:null,
+    finished:false
+  };
+  saveTimerState();
+  showView('timer');
+}
+
+function pauseTimer(){
+  if(!timerState || timerState.paused || timerState.finished) return;
+  timerState.remainingMsWhenPaused = timerState.stageEndAt - Date.now();
+  timerState.paused = true;
+  saveTimerState();
+  renderTimer();
+}
+function resumeTimer(){
+  if(!timerState || !timerState.paused) return;
+  timerState.stageEndAt = Date.now() + timerState.remainingMsWhenPaused;
+  timerState.paused = false;
+  timerState.remainingMsWhenPaused = null;
+  saveTimerState();
+  renderTimer();
+}
+function addMinutes(mins){
+  if(!timerState || timerState.finished) return;
+  if(timerState.paused){ timerState.remainingMsWhenPaused += mins*60000; }
+  else { timerState.stageEndAt += mins*60000; }
+  saveTimerState();
+  renderTimer();
+}
+function skipStage(){
+  if(!timerState || timerState.finished) return;
+  advanceStage(true);
+}
+function advanceStage(manual){
+  if(!manual) { beep(); notify('Этап завершён', (timerState.stages[timerState.currentIndex]||{}).label || ''); }
+  timerState.currentIndex++;
+  if(timerState.currentIndex >= timerState.stages.length){
+    timerState.finished = true;
+    timerState.paused = true;
+    beep();
+    notify('Варка готова 🧀', timerState.recipeName + ' — все этапы пройдены.');
+  } else {
+    timerState.stageEndAt = Date.now() + timerState.stages[timerState.currentIndex].minutes*60000;
+    timerState.paused = false;
+  }
+  saveTimerState();
+  renderTimer();
+}
+function resetTimer(){
+  timerState = null;
+  saveTimerState();
+  renderTimer();
+}
+function finishAndLog(){
+  const name = timerState.recipeName;
+  resetTimer();
+  showView('journal');
+  const sel = el('jRecipe');
+  let matched = false;
+  for(const opt of sel.options){ if(opt.textContent===name){ sel.value = opt.value; matched = true; break; } }
+  if(!matched) el('jCustomName').value = name;
+  showToast('Не забудьте записать результат в дневник 📝');
+}
+
+function conicGradientFor(stages, currentIndex, elapsedFracCurrent){
+  const total = stages.reduce((a,s)=>a+s.minutes,0) || 1;
+  let acc = 0;
+  const stops = [];
+  stages.forEach((s,i)=>{
+    const startPct = (acc/total)*100;
+    acc += s.minutes;
+    const endPct = (acc/total)*100;
+    if(i < currentIndex){
+      stops.push(`var(--amber) ${startPct}% ${endPct}%`);
+    } else if(i === currentIndex){
+      const midPct = startPct + (endPct-startPct)*elapsedFracCurrent;
+      stops.push(`var(--amber) ${startPct}% ${midPct}%`);
+      stops.push(`var(--cream-dim) ${midPct}% ${endPct}%`);
+    } else {
+      stops.push(`var(--cream-dim) ${startPct}% ${endPct}%`);
+    }
+  });
+  return `conic-gradient(${stops.join(',')})`;
+}
+
+function renderTimer(){
+  const body = el('timerBody');
+  if(!timerState){
+    // picker UI
+    body.innerHTML = `
+      <div class="eyebrow">Таймер варки</div>
+      <div class="section-title">Выберите рецепт для запуска</div>
+      <div class="picker">
+        <select id="timerRecipePick">
+          <option value="">— выбрать рецепт —</option>
+          ${RECIPES.map(r=>`<option value="${r.id}">${r.name}</option>`).join('')}
+        </select>
+        <button class="btn" onclick="startPickedRecipe()">Начать по рецепту</button>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">Или свой таймер</div>
+        <div id="customStagesList"></div>
+        <div class="custom-stage-row">
+          <input type="text" id="csLabel" placeholder="Название этапа">
+          <input type="number" id="csMinutes" placeholder="мин" min="1">
+        </div>
+        <button class="btn secondary small" onclick="addCustomStage()">+ добавить этап</button>
+        <button class="btn" onclick="startCustomTimer()">Начать свой таймер</button>
+      </div>
+    `;
+    renderCustomStagesList();
+    return;
+  }
+
+  if(timerState.finished){
+    body.innerHTML = `
+      <div class="empty-state" style="padding-top:10px;">
+        <div style="font-size:44px;margin-bottom:8px;">🧀</div>
+        <div class="section-title" style="text-align:center;">Готово!</div>
+        <p>«${timerState.recipeName}» — все этапы пройдены.<br>Загляните к сыру и запишите результат.</p>
+      </div>
+      <button class="btn" onclick="finishAndLog()">Записать в дневник</button>
+      <button class="btn secondary" onclick="resetTimer()">Новая варка</button>
+    `;
+    return;
+  }
+
+  const stage = timerState.stages[timerState.currentIndex];
+  const remainMs = timerState.paused ? timerState.remainingMsWhenPaused : (timerState.stageEndAt - Date.now());
+  const remainSec = Math.max(0, remainMs/1000);
+  const stageTotalSec = stage.minutes*60;
+  const elapsedFrac = 1 - (remainSec/stageTotalSec);
+
+  body.innerHTML = `
+    <div class="eyebrow">${timerState.recipeName}</div>
+    <div class="section-title" style="margin-bottom:2px;">Этап ${timerState.currentIndex+1} из ${timerState.stages.length}</div>
+
+    <div class="wheel-wrap">
+      <div class="wheel" style="background:${conicGradientFor(timerState.stages, timerState.currentIndex, Math.max(0,Math.min(1,elapsedFrac)))}">
+        <div class="core">
+          <div class="stage-label">${stage.label}</div>
+          <div class="time-left">${fmtTime(remainSec)}</div>
+          <div class="stage-index">${timerState.paused ? 'на паузе' : 'осталось'}</div>
+        </div>
+      </div>
+
+      <div class="timer-controls">
+        ${timerState.paused
+          ? `<button class="btn" onclick="resumeTimer()">Продолжить</button>`
+          : `<button class="btn secondary" onclick="pauseTimer()">Пауза</button>`}
+        <button class="btn secondary" onclick="skipStage()">Дальше →</button>
+      </div>
+      <div style="display:flex;gap:10px;width:100%;margin-top:10px;">
+        <button class="btn ghost small" onclick="addMinutes(5)">+5 мин</button>
+        <button class="btn ghost small" onclick="addMinutes(-5)">−5 мин</button>
+        <button class="btn ghost small" onclick="resetTimer()" style="margin-left:auto;color:var(--danger);">Сбросить</button>
+      </div>
+    </div>
+
+    <div class="stage-list">
+      ${timerState.stages.map((s,i)=>`
+        <div class="stage-row ${i<timerState.currentIndex?'done':(i===timerState.currentIndex?'current':'')}">
+          <span class="dot"></span>
+          <span>${s.label}</span>
+          <span class="dur">${s.minutes>=60 ? Math.round(s.minutes/60*10)/10+' ч' : s.minutes+' мин'}</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+let _customStages = [];
+function renderCustomStagesList(){
+  const wrap = el('customStagesList');
+  if(!wrap) return;
+  wrap.innerHTML = _customStages.map((s,i)=>`
+    <div class="added-stage">
+      <span>${s.label} — ${s.minutes} мин</span>
+      <button onclick="removeCustomStage(${i})">✕</button>
+    </div>
+  `).join('');
+}
+function addCustomStage(){
+  const label = el('csLabel').value.trim();
+  const minutes = parseInt(el('csMinutes').value, 10);
+  if(!label || !minutes || minutes<=0){ showToast('Укажите название этапа и время в минутах'); return; }
+  _customStages.push({label, minutes});
+  el('csLabel').value=''; el('csMinutes').value='';
+  renderCustomStagesList();
+}
+function removeCustomStage(i){ _customStages.splice(i,1); renderCustomStagesList(); }
+function startCustomTimer(){
+  if(_customStages.length===0){ showToast('Добавьте хотя бы один этап'); return; }
+  beginTimer('Свой рецепт', _customStages.slice());
+  _customStages = [];
+}
+function startPickedRecipe(){
+  const id = el('timerRecipePick').value;
+  if(!id){ showToast('Выберите рецепт из списка'); return; }
+  startTimerForRecipe(id);
+}
+
+/* live tick */
+setInterval(()=>{
+  if(currentView!=='timer' || !timerState || timerState.finished || timerState.paused) return;
+  const remain = timerState.stageEndAt - Date.now();
+  if(remain <= 0){ advanceStage(false); }
+  else { renderTimer(); }
+}, 1000);
+
+/* ---------------------------------------------------------
+   JOURNAL
+--------------------------------------------------------- */
+function loadJournal(){
+  try{ return JSON.parse(localStorage.getItem('cheeseJournal')||'[]'); }
+  catch(e){ return []; }
+}
+function saveJournal(list){ localStorage.setItem('cheeseJournal', JSON.stringify(list)); }
+
+function renderJStarPicker(){
+  const wrap = el('jStars');
+  wrap.innerHTML = '';
+  for(let i=1;i<=5;i++){
+    const b = document.createElement('button');
+    b.textContent = '★';
+    b.className = i<=journalStars ? 'on' : '';
+    b.onclick = ()=>{ journalStars = i; renderJStarPicker(); };
+    wrap.appendChild(b);
+  }
+}
+
+function populateRecipeSelect(){
+  const sel = el('jRecipe');
+  sel.innerHTML = '<option value="">— выбрать рецепт или свой —</option>' +
+    RECIPES.map(r=>`<option value="${r.id}">${r.name}</option>`).join('');
+}
+
+function addJournalEntry(){
+  const recipeSel = el('jRecipe');
+  const recipeName = recipeSel.value
+    ? RECIPES.find(r=>r.id===recipeSel.value).name
+    : (el('jCustomName').value.trim() || 'Без названия');
+  const notes = el('jNotes').value.trim();
+  const entry = {
+    id: Date.now(),
+    date: new Date().toISOString(),
+    name: recipeName,
+    stars: journalStars,
+    notes
+  };
+  const list = loadJournal();
+  list.unshift(entry);
+  saveJournal(list);
+
+  el('jCustomName').value=''; el('jNotes').value=''; recipeSel.value='';
+  journalStars = 0; renderJStarPicker();
+
+  renderJournal();
+  showToast('Запись сохранена 🧀');
+}
+function deleteJournalEntry(id){
+  const list = loadJournal().filter(e=>e.id!==id);
+  saveJournal(list);
+  renderJournal();
+}
+function renderJournal(){
+  populateRecipeSelect();
+  renderJStarPicker();
+  const list = loadJournal();
+  const wrap = el('journalList');
+  if(list.length===0){
+    wrap.innerHTML = `
+      <div class="empty-state">
+        <p>Здесь появятся записи о ваших варках — рецепт, оценка и заметки для следующего раза.</p>
+      </div>`;
+    return;
+  }
+  wrap.innerHTML = list.map(e=>{
+    const d = new Date(e.date);
+    const dateStr = d.toLocaleDateString('ru-RU', {day:'numeric', month:'long', year:'numeric'});
+    const stars = Array.from({length:5}, (_,i)=>`<span class="${i<e.stars?'on':'off'}">★</span>`).join('');
+    return `
+      <div class="card journal-entry">
+        <div class="row1">
+          <div>
+            <h3>${e.name}</h3>
+            <span class="date">${dateStr}</span>
+            <div class="stars">${stars}</div>
+          </div>
+          <button class="del" onclick="deleteJournalEntry(${e.id})">✕</button>
+        </div>
+        ${e.notes ? `<div class="notes">${e.notes.replace(/</g,'&lt;')}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+/* ---------------------------------------------------------
+   INIT
+--------------------------------------------------------- */
+renderRecipeList();
+renderTimer();
+populateRecipeSelect();
+renderJStarPicker();
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
